@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>H-R 항성 시뮬레이터</title>
+    <style>
+        :root {
+            --bg-color: #030508;
+            --panel-bg: #090c10;
+            --panel-sub-bg: #0d1117;
+            --accent-color: #f0f6fc;
+            --accent-muted: #8b949e;
+            --text-color: #c9d1d9;
+            --text-dim: #6e7681;
+            --border-color: #21262d;
+            --border-highlight: #30363d;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        /* 스크롤바 디자인 */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: var(--panel-bg); }
+        ::-webkit-scrollbar-thumb { background: #21262d; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #30363d; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            letter-spacing: -0.01em;
+        }
+
+        /* 컨트롤 패널 */
+        #controls {
+            width: 380px;
+            background-color: var(--panel-bg);
+            border-right: 1px solid var(--border-color);
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+            z-index: 10;
+            box-shadow: 10px 0 30px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 { 
+            font-size: 1.1rem; 
+            font-weight: 600;
+            color: var(--accent-color); 
+            margin-bottom: 4px; 
+            border-bottom: 1px solid var(--border-color); 
+            padding-bottom: 12px; 
+            letter-spacing: -0.02em;
+        }
+        
+        h2 { 
+            font-size: 0.85rem; 
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--accent-muted); 
+            margin-bottom: 8px; 
+        }
+
+        .control-group {
+            background: var(--panel-sub-bg);
+            padding: 14px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.82rem;
+            color: var(--text-color);
+            margin-bottom: 6px;
+        }
+
+        /* 숫자 입력 및 단위 스타일 */
+        .input-number-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .num-input {
+            width: 70px;
+            background: #030508;
+            border: 1px solid var(--border-color);
+            color: var(--accent-color);
+            font-weight: 600;
+            font-size: 0.82rem;
+            padding: 3px 6px;
+            border-radius: 4px;
+            text-align: right;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        .num-input:focus {
+            outline: none;
+            border-color: var(--accent-muted);
+        }
+
+        /* 커스텀 무채색 커스텀 슬라이더 */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #161b22;
+            border-radius: 2px;
+            border: 1px solid var(--border-color);
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 14px;
+            width: 14px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        .btn-play {
+            width: 100%;
+            margin-top: 10px;
+            padding: 9px;
+            background: #161b22;
+            color: var(--accent-color);
+            border: 1px solid var(--border-highlight);
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.82rem;
+            transition: all 0.2s ease;
+        }
+        .btn-play:hover { 
+            background: #21262d; 
+            border-color: var(--accent-muted);
+        }
+        .btn-play.playing { 
+            background: #2d1517; 
+            border-color: #8b2323;
+            color: #f85149;
+        }
+
+        /* 데이터 카드 스타일 */
+        .data-card {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 0.82rem;
+            margin-top: 8px;
+        }
+
+        .data-item {
+            background: #030508;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+        .data-item:hover {
+            border-color: var(--border-highlight);
+            background: #0d1117;
+        }
+        .data-item.active {
+            border-color: var(--accent-muted);
+            background: #0d1117;
+            box-shadow: inset 0 0 0 1px var(--accent-muted);
+        }
+
+        .data-item .title { 
+            font-size: 0.72rem; 
+            color: var(--text-dim); 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        .data-item .title::after {
+            content: "•";
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+        .data-item .value { font-size: 0.9rem; font-weight: 600; color: var(--accent-color); margin-top: 4px; }
+
+        /* 데이터 설명 패널 */
+        #data-desc-box {
+            margin-top: 10px;
+            background: #030508;
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 5px;
+            font-size: 0.78rem;
+            line-height: 1.45;
+        }
+        #data-desc-box .desc-header {
+            font-weight: 600;
+            color: var(--accent-color);
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+        #data-desc-box .desc-unit {
+            color: var(--accent-muted);
+            font-size: 0.72rem;
+        }
+        #data-desc-box .desc-body {
+            color: var(--text-color);
+        }
+
+        /* 메인 뷰어 */
+        #main-view {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: var(--bg-color);
+        }
+
+        #canvas3d {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 하단 스펙트럼 패널 */
+        #spectrum-panel {
+            height: 230px;
+            background-color: var(--panel-bg);
+            border-top: 1px solid var(--border-color);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .spectrum-title {
+            font-size: 0.78rem;
+            color: var(--accent-muted);
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        #spectrumCanvas {
+            width: 100%;
+            height: 80px;
+            background: #000;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+
+        #absSpectrumCanvas {
+            width: 100%;
+            height: 42px;
+            background: #000;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+
+        .evolution-badge {
+            display: block;
+            margin-top: 10px;
+            padding: 7px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            background-color: var(--accent-color);
+            color: #000;
+            text-align: center;
+            letter-spacing: -0.01em;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+    </style>
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <!-- Firebase SDK (Compat 모드 라이브러리) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js"></script>
+</head>
+<body>
+
+    <div id="controls">
+        <h1>H-R 항성 시뮬레이터</h1>
+
+        <!-- 초기 항성 파라미터 -->
+        <div class="control-group">
+            <h2>초기 항성 파라미터</h2>
+            
+            <div style="margin-top: 10px;">
+                <div class="slider-label">
+                    <span>표면 온도 (T)</span>
+                    <div class="input-number-wrapper">
+                        <input type="number" id="num-temp" class="num-input" min="2000" max="40000" step="100" value="5778">
+                        <span style="font-size:0.75rem; color:var(--text-dim);">K</span>
+                    </div>
+                </div>
+                <input type="range" id="slider-temp" min="2000" max="40000" step="100" value="5778">
+            </div>
+
+            <div style="margin-top: 10px;">
+                <div class="slider-label">
+                    <span>초기 반지름 (R)</span>
+                    <div class="input-number-wrapper">
+                        <input type="number" id="num-radius" class="num-input" min="0.1" max="50" step="0.1" value="1.0">
+                        <span style="font-size:0.75rem; color:var(--text-dim);">R☉</span>
+                    </div>
+                </div>
+                <input type="range" id="slider-radius" min="0.1" max="50" step="0.1" value="1.0">
+            </div>
+
+            <div style="margin-top: 10px;">
+                <div class="slider-label">
+                    <span>질량 (M)</span>
+                    <div class="input-number-wrapper">
+                        <input type="number" id="num-mass" class="num-input" min="0.1" max="50" step="0.1" value="1.0">
+                        <span style="font-size:0.75rem; color:var(--text-dim);">M☉</span>
+                    </div>
+                </div>
+                <input type="range" id="slider-mass" min="0.1" max="50" step="0.1" value="1.0">
+            </div>
+        </div>
+
+        <!-- 항성 진화 진행률 -->
+        <div class="control-group">
+            <h2>항성 진화 진행률</h2>
+            <div class="slider-label" style="margin-top: 5px;">
+                <span>진화 단계 (수명 대비)</span>
+                <span id="val-age" style="color:var(--accent-color); font-weight:600;">0% (0.00 Gyr)</span>
+            </div>
+            <input type="range" id="slider-age" min="0" max="150" step="0.5" value="0">
+            <button class="btn-play" id="btn-play">▶ 진화 자동 재생</button>
+            <div class="evolution-badge" id="evo-stage">주계열성 (Main Sequence)</div>
+        </div>
+
+        <!-- 실시간 항성 데이터 -->
+        <div class="control-group">
+            <h2>실시간 항성 데이터</h2>
+            <div class="data-card">
+                <div class="data-item" data-key="lum">
+                    <div class="title">현재 광도 (L)</div>
+                    <div class="value" id="val-lum">1.00 L☉</div>
+                </div>
+                <div class="data-item" data-key="spec">
+                    <div class="title">분광형</div>
+                    <div class="value" id="val-spec">G2V</div>
+                </div>
+                <div class="data-item" data-key="lifetime">
+                    <div class="title">주계열 수명</div>
+                    <div class="value" id="val-lifetime">10.0 Gyr</div>
+                </div>
+                <div class="data-item" data-key="radius">
+                    <div class="title">현재 반지름</div>
+                    <div class="value" id="val-cur-radius">1.00 R☉</div>
+                </div>
+            </div>
+
+            <!-- 데이터 설명 박스 -->
+            <div id="data-desc-box">
+                <div class="desc-header">
+                    <span>💡 항목 선택</span>
+                </div>
+                <div class="desc-body">위 데이터 카드를 클릭하시면 해당 물리량의 상세 정보와 단위 설명을 확인할 수 있습니다.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3D 뷰어 및 스펙트럼 패널 -->
+    <div id="main-view">
+        <div id="canvas3d"></div>
+        <div id="spectrum-panel">
+            <div class="spectrum-title">
+                <span>흑체 방출 스펙트럼 (Planck Curve)</span>
+            </div>
+            <canvas id="spectrumCanvas"></canvas>
+            
+            <div class="spectrum-title" style="margin-top: 6px;">
+                <span>분광형별 항성 흡수 스펙트럼 (Absorption Spectrum)</span>
+                <span id="abs-spec-label" style="color:var(--text-dim);">Type: G</span>
+            </div>
+            <canvas id="absSpectrumCanvas"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // 파이어베이스 초기화
+        const firebaseConfig = {
+            apiKey: "AIzaSyCnZyCPaxUR7tYFB1W9hjAzmhwwRLAhlvU",
+            authDomain: "h-r-stellar-simulator.firebaseapp.com",
+            projectId: "h-r-stellar-simulator",
+            storageBucket: "h-r-stellar-simulator.firebasestorage.app",
+            messagingSenderId: "650454920796",
+            appId: "1:650454920796:web:f32e9af02f81869b530099",
+            measurementId: "G-461YMF6865"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        firebase.analytics();
+
+        const T_sun = 5778;
+        let scene, camera, renderer, starMesh, glowMesh, controls;
+        let isPlaying = false;
+        let playInterval = null;
+
+        // 조작 요소 (슬라이더 및 입력창)
+        const sliderTemp = document.getElementById('slider-temp');
+        const numTemp = document.getElementById('num-temp');
+        const sliderRadius = document.getElementById('slider-radius');
+        const numRadius = document.getElementById('num-radius');
+        const sliderMass = document.getElementById('slider-mass');
+        const numMass = document.getElementById('num-mass');
+
+        const sliderAge = document.getElementById('slider-age');
+        const btnPlay = document.getElementById('btn-play');
+
+        // 항성 데이터 사전 (설명 및 단위)
+        const dataInfoDict = {
+            lum: {
+                title: "현재 광도 (Luminosity, L)",
+                unit: "태양 광도 (L☉) [1 L☉ ≈ 3.828 × 10²⁶ W]",
+                desc: "별이 단위 시간당 우주 공간으로 방출하는 총 에너지를 나타냅니다. 광도는 별의 반지름 제곱과 표면온도의 4제곱에 비례합니다."
+            },
+            spec: {
+                title: "분광형 (Spectral Type)",
+                unit: "O, B, A, F, G, K, M (온도 분류)",
+                desc: "별의 표면 온도에 따른 분류입니다. O형(가장 뜨거움, 파란색)부터 M형(가장 차가움, 빨간색)으로 나뉘며 흡수 스펙트럼의 패턴을 결정합니다."
+            },
+            lifetime: {
+                title: "주계열 수명 (MS Lifetime)",
+                unit: "Gyr (10억 년) / Myr (백만 년)",
+                desc: "별이 중심핵에서 수소 핵융합을 유지하며 안정적으로 머무는 총 수명입니다. 질량이 클수록 수소를 기하급수적으로 빠르게 소비하여 수명이 급격히 짧아집니다."
+            },
+            radius: {
+                title: "현재 반지름 (Current Radius, R)",
+                unit: "태양 반지름 (R☉) [1 R☉ ≈ 696,340 km]",
+                desc: "별의 현재 진화 단계에서의 실시간 물리적 크기입니다. 적색거성이나 초거성 단계로 진화하면 외곽이 폭발적으로 팽창하여 수십~수백 배 이상 커집니다."
+            }
+        };
+
+        function temperatureToRGB(kelvin) {
+            let temp = kelvin / 100;
+            let red, green, blue;
+
+            if (temp <= 66) {
+                red = 255;
+                green = Math.min(255, Math.max(0, 99.4708025861 * Math.log(temp) - 161.1195681661));
+            } else {
+                red = Math.min(255, Math.max(0, 329.698727446 * Math.pow(temp - 60, -0.1332047592)));
+                green = Math.min(255, Math.max(0, 288.1221695283 * Math.pow(temp - 60, -0.0755148492)));
+            }
+
+            if (temp >= 66) blue = 255;
+            else if (temp <= 19) blue = 0;
+            else blue = Math.min(255, Math.max(0, 138.5177312231 * Math.log(temp - 10) - 305.0447927307));
+
+            return { r: Math.round(red), g: Math.round(green), b: Math.round(blue) };
+        }
+
+        function rgbToHex(r, g, b) {
+            return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+        }
+
+        function getSpectralType(T) {
+            if (T >= 30000) return "O";
+            if (T >= 10000) return "B";
+            if (T >= 7500) return "A";
+            if (T >= 6000) return "F";
+            if (T >= 5200) return "G";
+            if (T >= 3700) return "K";
+            return "M";
+        }
+
+        function formatTime(gyr) {
+            if (gyr >= 0.01) {
+                return `${gyr.toFixed(2)} Gyr`;
+            } else {
+                let myr = gyr * 1000;
+                return `${myr.toFixed(1)} Myr`;
+            }
+        }
+
+        function init3D() {
+            const container = document.getElementById('canvas3d');
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.z = 15;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+
+            const geometry = new THREE.SphereGeometry(1, 64, 64);
+            const material = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            starMesh = new THREE.Mesh(geometry, material);
+            scene.add(starMesh);
+
+            const glowMat = new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.2,
+                side: THREE.BackSide
+            });
+            glowMesh = new THREE.Mesh(geometry, glowMat);
+            glowMesh.scale.set(1.2, 1.2, 1.2);
+            scene.add(glowMesh);
+
+            // 우주의 고요함을 연출하는 배경 별 입자
+            const starsGeo = new THREE.BufferGeometry();
+            const starPos = new Float32Array(3500 * 3);
+            for(let i=0; i<3500*3; i++) starPos[i] = (Math.random() - 0.5) * 250;
+            starsGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            const starField = new THREE.Points(starsGeo, new THREE.PointsMaterial({ color: 0x6e7681, size: 0.45, transparent: true, opacity: 0.7 }));
+            scene.add(starField);
+
+            window.addEventListener('resize', onWindowResize);
+            animate();
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas3d');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (starMesh) starMesh.rotation.y += 0.002;
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        function drawSpectrum(T) {
+            const canvas = document.getElementById('spectrumCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const h = 6.626e-34, c = 3.0e8, k = 1.38e-23;
+            const wMin = 100, wMax = 1200;
+
+            function planck(l_nm, Temp) {
+                let l = l_nm * 1e-9;
+                return (2 * h * c * c) / (Math.pow(l, 5) * (Math.exp((h * c) / (l * k * Temp)) - 1));
+            }
+
+            for (let x = 0; x < canvas.width; x++) {
+                let wl = wMin + (x / canvas.width) * (wMax - wMin);
+                if (wl >= 380 && wl <= 750) {
+                    let norm = (wl - 380) / (750 - 380);
+                    ctx.fillStyle = `hsla(${(1 - norm) * 280}, 100%, 50%, 0.1)`;
+                    ctx.fillRect(x, 0, 1, canvas.height);
+                }
+            }
+
+            ctx.beginPath();
+            ctx.strokeStyle = '#f0f6fc';
+            ctx.lineWidth = 1.8;
+
+            let maxVal = planck(2897771.95 / T, T);
+
+            for (let x = 0; x < canvas.width; x++) {
+                let wl = wMin + (x / canvas.width) * (wMax - wMin);
+                let intensity = planck(wl, T);
+                let y = canvas.height - (intensity / maxVal) * (canvas.height - 18) - 5;
+                if (x === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            ctx.fillStyle = '#6e7681';
+            ctx.font = '9px sans-serif';
+            ctx.fillText('100nm', 6, canvas.height - 4);
+            ctx.fillText('가시광선 영역 (380-750nm)', canvas.width * 0.38, canvas.height - 4);
+            ctx.fillText('1200nm', canvas.width - 45, canvas.height - 4);
+        }
+
+        function drawAbsorptionSpectrum(T) {
+            const canvas = document.getElementById('absSpectrumCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (T <= 0) {
+                ctx.fillStyle = "#000";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                return;
+            }
+
+            const wMin = 380, wMax = 750;
+            function wlToX(wl) {
+                return ((wl - wMin) / (wMax - wMin)) * canvas.width;
+            }
+
+            for (let x = 0; x < canvas.width; x++) {
+                let wl = wMin + (x / canvas.width) * (wMax - wMin);
+                let norm = (wl - wMin) / (wMax - wMin);
+                let hue = (1 - norm) * 280;
+                ctx.fillStyle = `hsl(${hue}, 90%, 40%)`;
+                ctx.fillRect(x, 0, 1, canvas.height);
+            }
+
+            function drawLine(wl, alpha, width = 2) {
+                let x = wlToX(wl);
+                if (x < 0 || x > canvas.width) return;
+                ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(0.95, alpha)})`;
+                ctx.fillRect(x - width / 2, 0, width, canvas.height);
+            }
+
+            function drawBand(startWl, endWl, alpha) {
+                let x1 = wlToX(startWl);
+                let x2 = wlToX(endWl);
+                let grad = ctx.createLinearGradient(x1, 0, x2, 0);
+                grad.addColorStop(0, `rgba(0, 0, 0, ${alpha})`);
+                grad.addColorStop(1, 'rgba(0, 0, 0, 0.1)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(x1, 0, x2 - x1, canvas.height);
+            }
+
+            const balmer = [656.3, 486.1, 434.0, 410.2];
+            const caII = [393.4, 396.8];                  
+            const heI = [447.1, 587.6, 402.6, 492.2];    
+            const heII = [454.2, 468.6, 541.2];          
+            const feI = [430.8, 438.3, 527.0];           
+            const naI = [589.0, 589.6];                  
+
+            let spec = getSpectralType(T);
+            document.getElementById('abs-spec-label').innerText = `Type: ${spec} (${Math.round(T)}K)`;
+
+            if (spec === "O") {
+                heII.forEach(wl => drawLine(wl, 0.85, 2.5));
+                heI.forEach(wl => drawLine(wl, 0.5, 1.5));
+                balmer.forEach(wl => drawLine(wl, 0.35, 1.5));
+            } else if (spec === "B") {
+                heI.forEach(wl => drawLine(wl, 0.9, 2.5));
+                balmer.forEach(wl => drawLine(wl, 0.65, 2));
+            } else if (spec === "A") {
+                balmer.forEach(wl => drawLine(wl, 0.95, 3));
+                caII.forEach(wl => drawLine(wl, 0.35, 1.5));
+            } else if (spec === "F") {
+                balmer.forEach(wl => drawLine(wl, 0.6, 2));
+                caII.forEach(wl => drawLine(wl, 0.75, 2.5));
+                feI.forEach(wl => drawLine(wl, 0.5, 1.5));
+            } else if (spec === "G") {
+                caII.forEach(wl => drawLine(wl, 0.95, 3));
+                feI.forEach(wl => drawLine(wl, 0.8, 2));
+                naI.forEach(wl => drawLine(wl, 0.7, 2));
+                balmer.forEach(wl => drawLine(wl, 0.45, 1.5));
+            } else if (spec === "K") {
+                caII.forEach(wl => drawLine(wl, 0.9, 2.5));
+                feI.forEach(wl => drawLine(wl, 0.9, 2.5));
+                naI.forEach(wl => drawLine(wl, 0.9, 2.5));
+                drawLine(422.7, 0.85, 2);
+                balmer.forEach(wl => drawLine(wl, 0.25, 1));
+            } else if (spec === "M") {
+                caII.forEach(wl => drawLine(wl, 0.7, 2));
+                naI.forEach(wl => drawLine(wl, 0.85, 2));
+                drawBand(495, 520, 0.85);
+                drawBand(544, 570, 0.85);
+                drawBand(615, 640, 0.85);
+                drawBand(670, 695, 0.85);
+                drawBand(705, 735, 0.9);
+            }
+        }
+
+        function updateSimulation() {
+            let T = parseFloat(sliderTemp.value);
+            let R = parseFloat(sliderRadius.value);
+            let M = parseFloat(sliderMass.value);
+            let ageProgress = parseFloat(sliderAge.value);
+
+            let msLifetime = 10.0 * Math.pow(M, -2.5);
+            let absoluteAge = (ageProgress / 100) * msLifetime;
+
+            let currentT = T;
+            let currentR = R;
+            let stageText = "주계열성 (Main Sequence)";
+
+            if (ageProgress <= 100) {
+                stageText = "주계열성 (Main Sequence)";
+                currentR = R * (1 + (ageProgress / 100) * 0.1);
+            } else {
+                let postRatio = (ageProgress - 100) / 50;
+                if (postRatio < 0.7) {
+                    stageText = M >= 8 ? "적색 초거성 (Red Supergiant)" : "적색거성 (Red Giant)";
+                    let expansionFactor = M >= 8 ? 40 : 15;
+                    currentR = R * (1 + postRatio * expansionFactor);
+                    currentT = Math.max(2200, T * (1 - postRatio * 0.55));
+                } else {
+                    if (M < 8) {
+                        stageText = "백색왜성 (White Dwarf)";
+                        currentR = 0.15;
+                        currentT = 25000;
+                    } else if (M < 20) {
+                        stageText = "중성자별 (Neutron Star)";
+                        currentR = 0.08;
+                        currentT = 40000;
+                    } else {
+                        stageText = "블랙홀 (Black Hole)";
+                        currentR = 0.04;
+                        currentT = 0;
+                    }
+                }
+            }
+
+            let L = Math.pow(currentR, 2) * Math.pow(currentT / T_sun, 4);
+            let rgb = temperatureToRGB(currentT);
+            let hexColor = rgbToHex(rgb.r, rgb.g, rgb.b);
+
+            // 실시간 결과 표출
+            document.getElementById('val-age').innerText = `${ageProgress.toFixed(0)}% (${formatTime(absoluteAge)})`;
+            document.getElementById('val-cur-radius').innerText = `${currentR.toFixed(2)} R☉`;
+            document.getElementById('val-lum').innerText = L > 10000 ? L.toExponential(2) + " L☉" : L.toFixed(2) + " L☉";
+            document.getElementById('val-spec').innerText = `${getSpectralType(currentT)}`;
+            document.getElementById('val-lifetime').innerText = formatTime(msLifetime);
+
+            const evoBadge = document.getElementById('evo-stage');
+            evoBadge.innerText = stageText;
+            evoBadge.style.backgroundColor = (currentT === 0) ? '#21262d' : hexColor;
+            evoBadge.style.color = (currentT < 6000 && currentT > 0) ? '#fff' : '#000';
+
+            if (starMesh) {
+                if (currentT === 0) {
+                    starMesh.material.color.setHex(0x000000);
+                    glowMesh.material.color.setHex(0x161b22);
+                } else {
+                    starMesh.material.color.set(hexColor);
+                    glowMesh.material.color.set(hexColor);
+                }
+
+                let visualScale = Math.log10(currentR + 1) * 1.5 + 0.4;
+                starMesh.scale.set(visualScale, visualScale, visualScale);
+                glowMesh.scale.set(visualScale * 1.25, visualScale * 1.25, visualScale * 1.25);
+            }
+
+            drawSpectrum(currentT > 0 ? currentT : 1000);
+            drawAbsorptionSpectrum(currentT);
+        }
+
+        // 슬라이더 및 타이핑 입력창 양방향 동기화 함수
+        function bindInputAndSlider(slider, numInput) {
+            slider.addEventListener('input', () => {
+                numInput.value = slider.value;
+                updateSimulation();
+            });
+
+            numInput.addEventListener('input', () => {
+                let val = parseFloat(numInput.value);
+                let min = parseFloat(slider.min);
+                let max = parseFloat(slider.max);
+
+                if (!isNaN(val)) {
+                    if (val < min) val = min;
+                    if (val > max) val = max;
+                    slider.value = val;
+                    updateSimulation();
+                }
+            });
+        }
+
+        // 데이터 카드 클릭 리스너 설정
+        document.querySelectorAll('.data-item').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.data-item').forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+
+                const key = card.getAttribute('data-key');
+                const info = dataInfoDict[key];
+                const descBox = document.getElementById('data-desc-box');
+
+                if (info) {
+                    descBox.innerHTML = `
+                        <div class="desc-header">
+                            <span>${info.title}</span>
+                        </div>
+                        <div class="desc-unit">단위: ${info.unit}</div>
+                        <div class="desc-body" style="margin-top: 5px;">${info.desc}</div>
+                    `;
+                }
+            });
+        });
+
+        // 자동 재생 버튼
+        btnPlay.addEventListener('click', () => {
+            if (isPlaying) {
+                clearInterval(playInterval);
+                isPlaying = false;
+                btnPlay.innerText = "▶ 진화 자동 재생";
+                btnPlay.classList.remove('playing');
+            } else {
+                isPlaying = true;
+                btnPlay.innerText = "⏸ 일시 정지";
+                btnPlay.classList.add('playing');
+
+                playInterval = setInterval(() => {
+                    let val = parseFloat(sliderAge.value) + 0.5;
+                    if (val > 150) val = 0;
+                    sliderAge.value = val;
+                    updateSimulation();
+                }, 50);
+            }
+        });
+
+        // 이벤트 바인딩 및 초기화
+        bindInputAndSlider(sliderTemp, numTemp);
+        bindInputAndSlider(sliderRadius, numRadius);
+        bindInputAndSlider(sliderMass, numMass);
+
+        sliderAge.addEventListener('input', updateSimulation);
+
+        window.onload = () => {
+            init3D();
+            updateSimulation();
+        };
+    </script>
+</body>
+</html>
